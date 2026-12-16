@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>paraEle Publicador</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:20px;background:#f5ecd9;color:#2b2118}
+.card{background:#fff;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0002}
+button{padding:12px 18px;font-size:16px;border:0;border-radius:10px;background:#fe2c55;color:#fff;font-weight:700;cursor:pointer}button:disabled{background:#bbb}
+.sec{background:#2b2118}label{display:block;margin:8px 0}select,textarea,input[type=password]{width:100%;font-size:15px;padding:8px;box-sizing:border-box}
+.cr{display:flex;align-items:center;gap:12px}.cr img{width:48px;height:48px;border-radius:50%}.p{color:#6b5a48;font-size:14px}video{width:100%;max-height:420px;background:#000;border-radius:10px}</style></head>
+<body><img src="logo.png" alt="paraEle" style="width:160px"><h1>paraEle Publicador</h1>
+<p class="p">Ferramenta interna do paraEle: publica no TikTok os episódios já prontos da série "Um capítulo da Bíblia por dia", na conta oficial @paraaele.</p>
+<div class="card" id="passo1"><h2>1. Conectar a conta do TikTok</h2>
+<p class="p">Entre com a conta do TikTok do paraEle e autorize o app. Usamos só as permissões necessárias para publicar e ver os números dos nossos vídeos.</p>
+<button onclick="conectar()">Conectar com o TikTok</button>
+<label>Chave interna da equipe paraEle<input type="password" id="k" placeholder="chave da equipe" onchange="localStorage.setItem('pk',this.value);carregar()"></label></div>
+<div class="card" id="passo2" hidden><h2>2. Conta conectada</h2><div class="cr" id="criador"></div></div>
+<div class="card" id="passo3" hidden><h2>3. Escolher o vídeo</h2><select id="fila" onchange="escolher()"></select><video id="prev" controls playsinline></video>
+<label>Legenda<textarea id="tit" rows="6" maxlength="2200"></textarea></label>
+<label>Quem pode ver este vídeo
+<select id="priv"><option value="">— escolha —</option></select></label>
+<p><b>Permitir que outras pessoas:</b></p>
+<label><input type="checkbox" id="com"> Comentem</label><label><input type="checkbox" id="duet"> Façam dueto</label><label><input type="checkbox" id="stitch"> Façam costura (stitch)</label>
+<label><input type="checkbox" id="disc" onchange="document.getElementById('discbox').hidden=!this.checked"> Este conteúdo divulga uma marca, produto ou serviço</label>
+<div id="discbox" hidden style="margin-left:24px"><label><input type="checkbox" id="org"> Sua marca</label><label><input type="checkbox" id="brand"> Conteúdo de marca (parceria paga)</label></div>
+<p class="p" id="consent">Ao publicar, você concorda com a <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Confirmação de Uso de Música</a> do TikTok.</p>
+<button id="pub" onclick="publicar()">Publicar no TikTok</button><p id="msg"></p></div>
+<script>
+const F='https://uxgvodwsodkcmdirsary.supabase.co/functions/v1/paraele-tiktok';
+const k=document.getElementById('k');k.value=localStorage.getItem('pk')||'';
+const call=b=>fetch(F,{method:'POST',headers:{'Content-Type':'application/json','x-paraele-key':k.value},body:JSON.stringify(b)}).then(r=>r.json());
+function conectar(){const ck=new URLSearchParams(location.search).get('ck')||'awbnr2hea1mqp5sv';location.href='https://www.tiktok.com/v2/auth/authorize/?'+new URLSearchParams({client_key:ck,scope:'user.info.basic,user.info.stats,video.list,video.upload,video.publish',response_type:'code',redirect_uri:F,state:Math.random().toString(36).slice(2)});}
+let fila=[],cr=null;
+async function carregar(){if(!k.value)return;const c=await call({action:'creator'});cr=c.data;if(!cr)return;
+ document.getElementById('passo2').hidden=false;document.getElementById('criador').innerHTML=`<img src="${cr.creator_avatar_url}" alt=""><div><b>${cr.creator_nickname}</b><br><span class="p">@${cr.creator_username} · vídeos de até ${Math.round(cr.max_video_post_duration_sec/60)} min</span></div>`;
+ const pv=document.getElementById('priv');const nomes={PUBLIC_TO_EVERYONE:'Todo mundo',MUTUAL_FOLLOW_FRIENDS:'Amigos',FOLLOWER_OF_CREATOR:'Seguidores',SELF_ONLY:'Só eu'};
+ pv.innerHTML='<option value="">— escolha —</option>'+cr.privacy_level_options.map(o=>`<option value="${o}">${nomes[o]||o}</option>`).join('');
+ [['com','comment_disabled'],['duet','duet_disabled'],['stitch','stitch_disabled']].forEach(([i,f])=>{const e=document.getElementById(i);e.disabled=!!cr[f];});
+ const f=await call({action:'fila'});fila=f.fila||[];document.getElementById('passo3').hidden=false;
+ document.getElementById('fila').innerHTML=fila.map(x=>`<option value="${x.id}">${x.ep>0?'Gênesis '+x.ep:'Short'} — ${x.legenda.split('\n')[0].slice(0,60)}</option>`).join('');escolher();}
+function escolher(){const x=fila.find(f=>f.id==document.getElementById('fila').value);if(!x)return;document.getElementById('tit').value=x.legenda;document.getElementById('prev').src='';}
+async function publicar(){const p=document.getElementById('priv').value;const m=document.getElementById('msg');if(!p){m.textContent='Escolha quem pode ver o vídeo.';return;}
+ const disc=document.getElementById('disc').checked,org=document.getElementById('org').checked,brand=document.getElementById('brand').checked;
+ if(disc&&!org&&!brand){m.textContent='Marque "Sua marca" ou "Conteúdo de marca".';return;}
+ if(brand&&p==='SELF_ONLY'){m.textContent='Conteúdo de marca não pode ser "Só eu".';return;}
+ document.getElementById('pub').disabled=true;m.textContent='Enviando…';
+ const r=await call({action:'publicar_item',id:+document.getElementById('fila').value,title:document.getElementById('tit').value,privacy:p,comment:document.getElementById('com').checked,duet:document.getElementById('duet').checked,stitch:document.getElementById('stitch').checked,brand_content:brand,brand_organic:org});
+ m.textContent=r.ok?'Enviado! O TikTok está processando o vídeo; ele aparece no perfil em alguns minutos.':'Não deu certo: '+JSON.stringify(r.init?.error||r).slice(0,200);document.getElementById('pub').disabled=false;}
+carregar();
+</script></body></html>
