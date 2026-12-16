@@ -1,0 +1,18 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>paraEle · legenda do TikTok</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:0 auto;padding:20px;background:#f5ecd9;color:#2b2118}
+.card{background:#fff;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0002}pre{white-space:pre-wrap;font-family:inherit;font-size:15px;margin:8px 0}
+button{width:100%;padding:16px;font-size:18px;border:0;border-radius:12px;background:#fe2c55;color:#fff;font-weight:700}h1{font-size:22px}.p{color:#6b5a48;font-size:14px}</style></head>
+<body><h1>Legenda para o TikTok</h1><p class="p">Abra o rascunho na notificação do TikTok, toque em Copiar aqui, cole na descrição e publique.</p><div id="l">carregando…</div>
+<script>
+fetch('https://uxgvodwsodkcmdirsary.supabase.co/functions/v1/paraele-tiktok?legendas=1').then(r=>r.json()).then(d=>{
+ const el=document.getElementById('l');el.innerHTML='';
+ if(!d.enviados.length){el.innerHTML='<p>Nenhum rascunho enviado ainda.</p>';}
+ d.enviados.forEach((x,i)=>{const c=document.createElement('div');c.className='card';
+  const dt=new Date(x.enviado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
+  c.innerHTML='<b>Gênesis '+x.ep+'</b> <span class="p">· enviado '+dt+(i==0?' (o mais recente)':'')+'</span><pre></pre><button>Copiar legenda</button>';
+  c.querySelector('pre').textContent=x.legenda;
+  c.querySelector('button').onclick=()=>{navigator.clipboard.writeText(x.legenda);c.querySelector('button').textContent='Copiada ✓';};
+  el.appendChild(c);});
+ if(d.proximo){const p=document.createElement('p');p.className='p';p.textContent='Próximo: Gênesis '+d.proximo.ep+' em '+new Date(d.proximo.enviar_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});el.appendChild(p);}
+});
+</script></body></html>
