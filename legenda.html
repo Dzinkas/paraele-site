@@ -9,10 +9,10 @@ fetch('https://uxgvodwsodkcmdirsary.supabase.co/functions/v1/paraele-tiktok?lege
  if(!d.enviados.length){el.innerHTML='<p>Nenhum rascunho enviado ainda.</p>';}
  d.enviados.forEach((x,i)=>{const c=document.createElement('div');c.className='card';
   const dt=new Date(x.enviado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
-  c.innerHTML='<b>Gênesis '+x.ep+'</b> <span class="p">· enviado '+dt+(i==0?' (o mais recente)':'')+'</span><pre></pre><button>Copiar legenda</button>';
+  c.innerHTML='<b>'+(x.ep>0?'Gênesis '+x.ep:x.legenda.split('\n')[0])+'</b> <span class="p">· enviado '+dt+(i==0?' (o mais recente)':'')+'</span><pre></pre><button>Copiar legenda</button>';
   c.querySelector('pre').textContent=x.legenda;
   c.querySelector('button').onclick=()=>{navigator.clipboard.writeText(x.legenda);c.querySelector('button').textContent='Copiada ✓';};
   el.appendChild(c);});
- if(d.proximo){const p=document.createElement('p');p.className='p';p.textContent='Próximo: Gênesis '+d.proximo.ep+' em '+new Date(d.proximo.enviar_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});el.appendChild(p);}
+ if(d.proximo){const p=document.createElement('p');p.className='p';p.textContent='Próximo: '+(d.proximo.ep>0?'Gênesis '+d.proximo.ep:'short')+' em '+new Date(d.proximo.enviar_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});el.appendChild(p);}
 });
 </script></body></html>
